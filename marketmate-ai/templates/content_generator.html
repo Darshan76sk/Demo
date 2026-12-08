@@ -1,0 +1,213 @@
+{% extends "dashboard_layout.html" %}
+{% block title %}Create Advertisement – MarketMate AI{% endblock %}
+{% block page_heading %}{{ t.nav_ad }}{% endblock %}
+{% block content %}
+<div id="contentAlert"></div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="mm-card p-4">
+      <h5 class="fw-bold mb-1">Make an Advertisement</h5>
+      <p class="small text-muted mb-3">Example: Product <strong>Chocolate Cake</strong>, Price <strong>₹500</strong>, Offer <strong>10% discount</strong>.</p>
+
+      <form id="adForm" class="d-grid gap-3">
+        {% if products %}
+        <div>
+          <label class="form-label fw-semibold">Choose From My Products (Optional)</label>
+          <select class="form-select" id="prodSelect">
+            <option value="">-- Type my own product --</option>
+            {% for p in products %}
+            <option value='{{ p|tojson }}'>{{ p.name }} (₹{{ "%.0f"|format(p.price) }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div>
+          <label class="form-label fw-semibold">Product Name *</label>
+          <input class="form-control form-control-lg" id="adProduct" required value="{{ request.args.get('product', '') }}" placeholder="Example: Chocolate Cake" />
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label fw-semibold">Price (₹)</label>
+            <input class="form-control form-control-lg" type="number" min="0" id="adPrice" value="{{ request.args.get('price', '500') }}" placeholder="500" />
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold">Language</label>
+            <select class="form-select form-select-lg" id="adLang">
+              <option value="English" {% if lang == 'English' %}selected{% endif %}>English</option>
+              <option value="Kannada" {% if lang == 'Kannada' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+              <option value="Hindi" {% if lang == 'Hindi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label fw-semibold">Offer or Discount (Optional)</label>
+          <input class="form-control" id="adOffer" placeholder="Example: 10% discount, Buy 1 Get 1, or leave empty" />
+        </div>
+
+        <div>
+          <label class="form-label fw-semibold">Short Product Note (Optional)</label>
+          <input class="form-control" id="adDesc" placeholder="Example: Freshly baked today, home delivery available" />
+        </div>
+
+        <button type="submit" class="btn btn-brand btn-lg w-100" id="genAdBtn">
+          <i class="bi bi-stars me-1"></i> Generate Advertisement
+        </button>
+      </form>
+
+      <div class="loading-overlay mt-3" id="adLoader">
+        <div class="spinner-border spinner-border-sm"></div>
+        <span>Writing your advertisement with Gemini AI...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="mm-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="fw-bold mb-0">Ready-to-Share Advertisements</h5>
+        <div class="d-flex gap-2 d-none" id="adActionBar">
+          <button class="btn btn-sm btn-outline-brand" id="regenAdBtn"><i class="bi bi-arrow-clockwise me-1"></i>Generate Again</button>
+          <button class="btn btn-sm btn-brand" id="saveAdBtn"><i class="bi bi-bookmark-check me-1"></i>Save Advertisement</button>
+        </div>
+      </div>
+
+      <div id="adOutputArea">
+        <p class="text-muted mb-0">
+          Fill in your product on the left and click <strong>Generate Advertisement</strong>. We will write ready-to-share messages for WhatsApp, Instagram, and Facebook!
+        </p>
+      </div>
+    </div>
+
+    <div class="mm-card p-4">
+      <h5 class="fw-bold mb-3">Saved Advertisements ({{ saved_contents|length }})</h5>
+      <div class="d-grid gap-3">
+        {% for item in saved_contents %}
+        <div class="p-3 rounded-3 border bg-light bg-opacity-50">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <span class="badge badge-soft-primary">{{ item.product_name }}</span>
+              <span class="badge badge-soft-purple">{{ item.language }}</span>
+              <h6 class="fw-bold mt-2 mb-1">{{ item.headline }}</h6>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-brand" onclick='MarketMate.copyText({{ (item.headline ~ "\n\n" ~ item.caption ~ "\n\n" ~ item.hashtags)|tojson }}, this)'>
+                <i class="bi bi-clipboard"></i> Copy Message
+              </button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteSaved({{ item.id }})"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+          <p class="small mb-1">{{ item.caption }}</p>
+          <div class="small text-brand fw-semibold">{{ item.hashtags }}</div>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No saved advertisements yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+let currentAd = null;
+let currentAdInput = {};
+
+document.getElementById("prodSelect")?.addEventListener("change", (e) => {
+  if (!e.target.value) return;
+  const p = JSON.parse(e.target.value);
+  document.getElementById("adProduct").value = p.name;
+  document.getElementById("adPrice").value = p.price;
+  document.getElementById("adDesc").value = p.description;
+});
+
+async function generateAd() {
+  MarketMate.clearAlert("contentAlert");
+  document.getElementById("adLoader").classList.add("active");
+  document.getElementById("genAdBtn").disabled = true;
+
+  currentAdInput = {
+    product_name: document.getElementById("adProduct").value,
+    product_price: document.getElementById("adPrice").value || 0,
+    offer_text: document.getElementById("adOffer").value,
+    product_description: document.getElementById("adDesc").value,
+    language: document.getElementById("adLang").value,
+  };
+
+  try {
+    const res = await MarketMate.api("/api/content/generate", {
+      method: "POST",
+      body: JSON.stringify(currentAdInput),
+    });
+    currentAd = res.ad;
+    document.getElementById("adActionBar").classList.remove("d-none");
+    if (res.mode_note) {
+      MarketMate.showAlert("contentAlert", res.mode_note, res.engine === "gemini" ? "success" : "info");
+    }
+    renderAdCards(currentAd);
+  } catch (err) {
+    MarketMate.showAlert("contentAlert", err.message, "danger", err.setupRequired);
+  } finally {
+    document.getElementById("adLoader").classList.remove("active");
+    document.getElementById("genAdBtn").disabled = false;
+  }
+}
+
+function renderAdCards(ad) {
+  const cards = [
+    { label: "WhatsApp Promotional Message", icon: "bi-whatsapp text-success", text: ad.whatsapp_message },
+    { label: "Instagram Caption", icon: "bi-instagram text-danger", text: `${ad.instagram_caption}\n\n${ad.hashtags}` },
+    { label: "Facebook Advertisement", icon: "bi-facebook text-primary", text: `${ad.headline}\n\n${ad.facebook_ad}\n\n${ad.hashtags}` },
+    { label: "Catchy Product Description", icon: "bi-card-text text-brand", text: ad.product_description },
+  ];
+  document.getElementById("adOutputArea").innerHTML = `
+    <div class="p-3 rounded-3 bg-light border mb-3">
+      <div class="small text-muted fw-semibold">Headline</div>
+      <div class="fs-5 fw-bold text-brand">${MarketMate.escapeHtml(ad.headline)}</div>
+    </div>
+    ${cards.map((c, idx) => `
+      <div class="p-3 rounded-3 border mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold"><i class="bi ${c.icon} me-1"></i> ${c.label}</span>
+          <button class="btn btn-sm btn-outline-brand" onclick="copyCard(${idx}, this)">
+            <i class="bi bi-clipboard"></i> Copy Message
+          </button>
+        </div>
+        <p class="mb-0" id="adCardText_${idx}" style="white-space: pre-line;">${MarketMate.escapeHtml(c.text)}</p>
+      </div>
+    `).join("")}
+    <div class="small text-brand fw-semibold">Hashtags: ${MarketMate.escapeHtml(ad.hashtags)}</div>
+  `;
+}
+
+window.copyCard = (idx, btn) => {
+  MarketMate.copyText(document.getElementById(`adCardText_${idx}`).textContent, btn);
+};
+
+document.getElementById("adForm").addEventListener("submit", (e) => { e.preventDefault(); generateAd(); });
+document.getElementById("regenAdBtn").addEventListener("click", generateAd);
+
+document.getElementById("saveAdBtn").addEventListener("click", async () => {
+  if (!currentAd) return;
+  try {
+    await MarketMate.api("/api/content", {
+      method: "POST",
+      body: JSON.stringify({ ...currentAdInput, ...currentAd }),
+    });
+    window.location.reload();
+  } catch (err) {
+    MarketMate.showAlert("contentAlert", err.message, "danger");
+  }
+});
+
+async function deleteSaved(id) {
+  if (!confirm("Delete this saved advertisement?")) return;
+  await MarketMate.api(`/api/content/${id}`, { method: "DELETE" });
+  window.location.reload();
+}
+</script>
+{% endblock %}

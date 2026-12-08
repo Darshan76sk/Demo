@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.db
+marketmate-ai/database/marketmate_local.db
+marketmate-ai/static/images/uploads/*
+!marketmate-ai/static/images/uploads/.gitkeep
+.vercel/

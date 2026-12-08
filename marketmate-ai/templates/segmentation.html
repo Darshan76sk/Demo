@@ -1,0 +1,91 @@
+{% extends "dashboard_layout.html" %}
+{% block title %}Customer Suggestions – MarketMate AI{% endblock %}
+{% block page_heading %}{{ t.nav_customers }}{% endblock %}
+{% block content %}
+<div id="segAlert"></div>
+
+<div class="mm-card p-3 mb-4 d-flex align-items-center gap-2" style="border-color: rgba(212, 163, 115, 0.35);">
+  <i class="bi bi-info-circle-fill text-gold fs-5"></i>
+  <div class="small">
+    <strong>Note:</strong> These are <strong>potential customer suggestions</strong> based on your business type and products — they are <strong>not verified customer data</strong> from your shop.
+  </div>
+</div>
+
+<div class="mm-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h5 class="fw-bold mb-1">Who Might Buy From Your Shop?</h5>
+      <p class="small text-muted mb-0">Example: For a Stationery Shop, buyers are often School students, College students, Teachers, and Parents.</p>
+    </div>
+    <button class="btn btn-brand btn-lg" id="genSegmentsBtn">
+      <i class="bi bi-people me-1"></i> Suggest Potential Customers
+    </button>
+  </div>
+
+  <div class="loading-overlay mb-3" id="segLoader">
+    <div class="spinner-border spinner-border-sm"></div>
+    <span>Finding potential customer groups for your business...</span>
+  </div>
+
+  {% if ai_segments %}
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-4">
+      <div class="chart-container"><canvas id="aiSegChart"></canvas></div>
+    </div>
+    <div class="col-lg-8">
+      <div class="row g-3">
+        {% for s in ai_segments %}
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 border h-100 bg-light bg-opacity-50">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge badge-soft-purple">Potential Customer Suggestion</span>
+              <span class="fw-bold text-brand">{{ s.estimated_share }}%</span>
+            </div>
+            <h6 class="fw-bold mb-2">{{ s.segment_name }}</h6>
+            <p class="small mb-2"><strong>Why they may buy:</strong> {{ s.customer_needs }}</p>
+            <div class="small text-muted mb-1"><strong>How to reach them:</strong> {{ s.recommended_channels }}</div>
+            <div class="small text-brand"><strong>Simple tip:</strong> {{ s.marketing_strategy }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="p-4 rounded-3 border text-center text-muted" style="background: rgba(18, 12, 9, 0.45);">
+    Click <strong>Suggest Potential Customers</strong> above to see who might be interested in your products and why.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+const aiSegments = {{ ai_segments|tojson }};
+if (aiSegments.length) {
+  new Chart(document.getElementById("aiSegChart"), {
+    type: "doughnut",
+    data: {
+      labels: aiSegments.map((s) => s.segment_name),
+      datasets: [{ data: aiSegments.map((s) => s.estimated_share), backgroundColor: ["#d4a373", "#e9c297", "#9b6636", "#6ee7b7"], borderColor: "#1a120e", borderWidth: 2 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#f6ede1" } } } },
+  });
+}
+
+document.getElementById("genSegmentsBtn").addEventListener("click", async () => {
+  MarketMate.clearAlert("segAlert");
+  document.getElementById("segLoader").classList.add("active");
+  document.getElementById("genSegmentsBtn").disabled = true;
+  try {
+    await MarketMate.api("/api/segmentation/generate", { method: "POST" });
+    window.location.reload();
+  } catch (err) {
+    MarketMate.showAlert("segAlert", err.message, "danger", err.setupRequired);
+  } finally {
+    document.getElementById("segLoader").classList.remove("active");
+    document.getElementById("genSegmentsBtn").disabled = false;
+  }
+});
+</script>
+{% endblock %}

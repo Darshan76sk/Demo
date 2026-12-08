@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}MarketMate AI – Smart Marketing Helper for Local Shops{% endblock %}
+{% block body %}
+<!-- Minimal Editorial Navbar -->
+<header class="py-3 px-4 border-bottom" style="border-color: var(--glace-border) !important; background: rgba(18, 12, 9, 0.9); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 30;">
+  <div class="container d-flex align-items-center justify-content-between">
+    <a href="{{ url_for('pages.landing') }}" class="text-decoration-none font-serif fs-3 fw-semibold text-white">
+      MarketMate <span class="text-gold">AI</span>
+    </a>
+
+    <nav class="d-none d-md-flex align-items-center gap-4">
+      <a href="#showcase" class="glace-nav-link active">Home</a>
+      <a href="#steps" class="glace-nav-link">How It Works</a>
+      <a href="#features" class="glace-nav-link">Features</a>
+      {% if logged_in %}
+      <a href="{{ url_for('pages.dashboard') }}" class="btn btn-brand btn-sm px-4">Open My Shop</a>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="glace-nav-link">Login</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-outline-brand btn-sm px-4">Start Free</a>
+      {% endif %}
+    </nav>
+
+    <div class="d-md-none d-flex gap-2">
+      {% if logged_in %}
+      <a href="{{ url_for('pages.dashboard') }}" class="btn btn-brand btn-sm">My Shop</a>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-brand btn-sm">Login</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-brand btn-sm">Start</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<!-- Glacé-Inspired Interactive Hero Showcase -->
+<section id="showcase" class="glace-hero py-5">
+  <div class="glace-watermark" id="heroWatermark">MarketMate AI</div>
+
+  <div class="container position-relative" style="z-index: 2;">
+    <div class="row align-items-center g-4">
+      <!-- Left Editorial Copy & CTA -->
+      <div class="col-lg-4 order-2 order-lg-1 text-center text-lg-start">
+        <h1 class="display-4 font-serif fw-bold text-white lh-1 mb-3" id="heroTitle">
+          AI Ads &amp;<br />Local Shop Growth
+        </h1>
+        <p class="text-muted mb-4" id="heroDesc" style="max-width: 340px; margin-inline: auto; margin-left: 0;">
+          Write ready-to-share WhatsApp, Instagram, and Facebook ads for your café, bakery, or shop in 2 minutes.
+        </p>
+        <div class="d-flex gap-2 justify-content-center justify-content-lg-start flex-wrap">
+          {% if logged_in %}
+          <a href="{{ url_for('pages.dashboard') }}" class="btn btn-outline-brand px-4 py-2">Open My Shop</a>
+          {% else %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-brand px-4 py-2">Start Free Now</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-brand px-4 py-2">Sign In</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Centerpiece Product / Studio Visual -->
+      <div class="col-lg-4 order-1 order-lg-2 glace-center-stage py-3">
+        <div class="glace-spotlight"></div>
+        <img
+          id="heroCenterImg"
+          src="/static/images/hero-latte.jpg"
+          alt="MarketMate AI Shop Showcase"
+          class="glace-hero-img"
+        />
+      </div>
+
+      <!-- Right Italic Tagline + 4 Interactive Switcher Cards -->
+      <div class="col-lg-4 order-3 text-center text-lg-start">
+        <h2 class="font-serif fst-italic fs-2 text-white mb-2" id="heroRightTitle">
+          Simple Words, Real Growth
+        </h2>
+        <p class="small text-muted mb-4" id="heroRightSub">
+          Create ads, discount offers, and customer ideas in English, ಕನ್ನಡ, or हिन्दी — no marketing experience needed.
+        </p>
+
+        <div class="glace-thumb-grid mb-4" id="heroThumbGrid">
+          <button type="button" class="glace-thumb-btn active" data-slide="0" aria-label="Café & Coffee Ads">
+            <img src="/static/images/hero-latte.jpg" alt="Café Ads" />
+          </button>
+          <button type="button" class="glace-thumb-btn" data-slide="1" aria-label="Bakery Offers">
+            <img src="/static/images/hero-cake.jpg" alt="Bakery Offers" />
+          </button>
+          <button type="button" class="glace-thumb-btn" data-slide="2" aria-label="Festival & Gift Ideas">
+            <img src="/static/images/hero-hamper.jpg" alt="Gift Hampers" />
+          </button>
+          <button type="button" class="glace-thumb-btn" data-slide="3" aria-label="Simple Shop Results">
+            <img src="/static/images/hero-analytics.svg" alt="Shop Results" />
+          </button>
+        </div>
+
+        <div class="d-flex justify-content-center justify-content-lg-end gap-3 text-muted fs-5">
+          <i class="bi bi-whatsapp" title="WhatsApp Promos"></i>
+          <i class="bi bi-instagram" title="Instagram Captions"></i>
+          <i class="bi bi-facebook" title="Facebook Posts"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Simple Steps -->
+<section id="steps" class="py-5 border-top" style="border-color: var(--glace-border) !important;">
+  <div class="container py-3">
+    <div class="text-center mb-5">
+      <div class="small text-uppercase text-gold fw-semibold mb-2" style="letter-spacing: 0.12em;">Beginner Friendly</div>
+      <h2 class="font-serif display-6 fw-bold text-white">How It Works in 4 Simple Steps</h2>
+    </div>
+    <div class="row g-4">
+      {% set steps_list = [
+        ("bi-shop", "1. Add Your Shop", "Enter only your shop name, business type, location, and contact number."),
+        ("bi-bag", "2. Add a Product", "Enter product name, price (₹), short description, and optional photo."),
+        ("bi-megaphone", "3. Create an Ad or Offer", "Get ready-to-share WhatsApp, Instagram, and Facebook messages in 1 click."),
+        ("bi-bar-chart", "4. See Simple Results", "Track customer responses and get plain-language tips to grow.")
+      ] %}
+      {% for icon, title, desc in steps_list %}
+      <div class="col-md-6 col-lg-3">
+        <div class="mm-card p-4 h-100 text-center">
+          <div class="kpi-icon mx-auto mb-3"><i class="bi {{ icon }}"></i></div>
+          <h5 class="font-serif fs-4 fw-bold">{{ title }}</h5>
+          <p class="small text-muted mb-0">{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 7 Core Features -->
+<section id="features" class="py-5 border-top" style="border-color: var(--glace-border) !important;">
+  <div class="container py-3">
+    <div class="text-center mb-5">
+      <div class="small text-uppercase text-gold fw-semibold mb-2" style="letter-spacing: 0.12em;">All 7 Tools Included</div>
+      <h2 class="font-serif display-6 fw-bold text-white">Made for Local Shops, Bakeries &amp; Cafés</h2>
+    </div>
+    <div class="row g-3">
+      {% set feats = [
+        ("My Business", "Quick 4-field profile so AI understands your shop."),
+        ("My Products", "Store products with price and optional photo."),
+        ("Create Advertisement", "WhatsApp, Instagram & Facebook ads in English, Kannada, or Hindi."),
+        ("Marketing Ideas", "Simple ideas for getting more customers and boosting sales."),
+        ("Customer Suggestions", "See potential local buyer groups and why they buy."),
+        ("Offers and Discounts", "10% off, BOGO, weekend, festival & combo offers."),
+        ("My Results", "Easy metrics, Chart.js graph, and plain tips to improve.")
+      ] %}
+      {% for name, desc in feats %}
+      <div class="col-md-6 col-lg-4">
+        <div class="mm-card p-4 h-100">
+          <h5 class="font-serif fs-4 fw-bold text-gold mb-1">{{ name }}</h5>
+          <p class="small text-muted mb-0">{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const SLIDES = [
+  {
+    watermark: "MarketMate AI",
+    title: "AI Ads &<br />Local Shop Growth",
+    desc: "Write ready-to-share WhatsApp, Instagram, and Facebook ads for your café, bakery, or shop in 2 minutes.",
+    rightTitle: "Simple Words, Real Growth",
+    rightSub: "Create ads, discount offers, and customer ideas in English, ಕನ್ನಡ, or हिन्दी — no marketing experience needed.",
+    img: "/static/images/hero-latte.jpg"
+  },
+  {
+    watermark: "Sweet Offers",
+    title: "Bakery Specials &<br />10% Off Deals",
+    desc: "Enter Chocolate Cake at ₹500 with 10% off and get instant WhatsApp & Instagram copy at ₹450.",
+    rightTitle: "Smart Discount Ideas",
+    rightSub: "10% off, Buy 1 Get 1, Weekend specials, and Festival offers designed to attract nearby buyers.",
+    img: "/static/images/hero-cake.jpg"
+  },
+  {
+    watermark: "Local Buyers",
+    title: "Festival Combos &<br />Gift Hampers",
+    desc: "Discover who might buy from your shop and get simple marketing ideas to make your store popular.",
+    rightTitle: "Reach Nearby Customers",
+    rightSub: "Plain-language customer suggestions for students, families, working adults, and weekend shoppers.",
+    img: "/static/images/hero-hamper.jpg"
+  },
+  {
+    watermark: "Shop Results",
+    title: "Clear Results &<br />Simple Growth Tips",
+    desc: "See how many people saw your offer, responded, and ordered — with easy tips to improve next week.",
+    rightTitle: "No Confusing Jargon",
+    rightSub: "Compare your promotions in plain English and save your favorite ads in one click.",
+    img: "/static/images/hero-analytics.svg"
+  }
+];
+
+document.querySelectorAll("#heroThumbGrid .glace-thumb-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const idx = Number(btn.dataset.slide);
+    const s = SLIDES[idx];
+    document.querySelectorAll("#heroThumbGrid .glace-thumb-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    const imgEl = document.getElementById("heroCenterImg");
+    imgEl.style.opacity = "0.25";
+    setTimeout(() => {
+      document.getElementById("heroWatermark").textContent = s.watermark;
+      document.getElementById("heroTitle").innerHTML = s.title;
+      document.getElementById("heroDesc").textContent = s.desc;
+      document.getElementById("heroRightTitle").textContent = s.rightTitle;
+      document.getElementById("heroRightSub").textContent = s.rightSub;
+      imgEl.src = s.img;
+      imgEl.style.opacity = "1";
+    }, 120);
+  });
+});
+</script>
+{% endblock %}

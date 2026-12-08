@@ -1,0 +1,157 @@
+{% extends "dashboard_layout.html" %}
+{% block title %}Offers and Discounts – MarketMate AI{% endblock %}
+{% block page_heading %}{{ t.nav_offers }}{% endblock %}
+{% block content %}
+<div id="offersAlert"></div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="mm-card p-4">
+      <h5 class="fw-bold mb-1">Offer &amp; Discount Generator</h5>
+      <p class="small text-muted mb-3">All suggested discounts are completely optional — you decide whether to use them in your shop.</p>
+
+      <form id="offersGenForm" class="d-grid gap-3">
+        {% if products %}
+        <div>
+          <label class="form-label fw-semibold">Choose From My Products (Optional)</label>
+          <select class="form-select" id="offerProdPreset">
+            <option value="">-- Enter manually --</option>
+            {% for p in products %}
+            <option value='{{ p|tojson }}'>{{ p.name }} (₹{{ "%.0f"|format(p.price) }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div>
+          <label class="form-label fw-semibold">Product Name *</label>
+          <input class="form-control form-control-lg" id="ofProduct" required placeholder="Example: Chocolate Cake" />
+        </div>
+
+        <div>
+          <label class="form-label fw-semibold">Product Price (₹) *</label>
+          <input class="form-control form-control-lg" type="number" min="0" id="ofPrice" required value="500" />
+        </div>
+
+        <div>
+          <label class="form-label fw-semibold">Preferred Discount (Optional)</label>
+          <input class="form-control" id="ofPref" placeholder="Example: 10% or ₹50 off (leave empty for ideas)" />
+        </div>
+
+        <button type="submit" class="btn btn-brand btn-lg w-100" id="ofGenBtn">
+          <i class="bi bi-tag me-1"></i> Create Offer Ideas
+        </button>
+      </form>
+
+      <div class="loading-overlay mt-3" id="ofLoader">
+        <div class="spinner-border spinner-border-sm"></div>
+        <span>Creating simple offers for your product...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="mm-card p-4 mb-4">
+      <h5 class="fw-bold mb-1">Suggested Offers (Optional)</h5>
+      <p class="small text-muted mb-3">Includes 10% discount, Buy 1 Get 1, Weekend special, Festival offer, and Combo offer.</p>
+      <div id="generatedOffersGrid" class="row g-3">
+        <div class="col-12 text-muted">
+          Enter your product and price on the left, then click <strong>Create Offer Ideas</strong>.
+        </div>
+      </div>
+    </div>
+
+    <div class="mm-card p-4">
+      <h5 class="fw-bold mb-3">My Active Offers ({{ offers|length }})</h5>
+      <div class="row g-3">
+        {% for o in offers %}
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 border bg-light bg-opacity-50 h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <span class="badge badge-soft-purple">{{ o.offer_type }}</span>
+                <span class="badge text-bg-success ms-1">{{ o.discount_value }}</span>
+                <h6 class="fw-bold mt-2 mb-1">{{ o.offer_title }}</h6>
+              </div>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteOffer({{ o.id }})"><i class="bi bi-trash"></i></button>
+            </div>
+            <p class="small mb-1">{{ o.description }}</p>
+            <div class="small text-muted"><strong>When:</strong> {{ o.validity_period }}</div>
+          </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-muted small">No saved offers yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+let generatedOffers = [];
+document.getElementById("offerProdPreset")?.addEventListener("change", (e) => {
+  if (!e.target.value) return;
+  const p = JSON.parse(e.target.value);
+  document.getElementById("ofProduct").value = p.name;
+  document.getElementById("ofPrice").value = p.price;
+});
+
+document.getElementById("offersGenForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  MarketMate.clearAlert("offersAlert");
+  document.getElementById("ofLoader").classList.add("active");
+  document.getElementById("ofGenBtn").disabled = true;
+  try {
+    const res = await MarketMate.api("/api/offers/generate", {
+      method: "POST",
+      body: JSON.stringify({
+        product_name: document.getElementById("ofProduct").value,
+        product_price: document.getElementById("ofPrice").value,
+        preferred_discount: document.getElementById("ofPref").value,
+      }),
+    });
+    generatedOffers = res.offers;
+    if (res.mode_note) {
+      MarketMate.showAlert("offersAlert", res.mode_note, res.engine === "gemini" ? "success" : "info");
+    }
+    document.getElementById("generatedOffersGrid").innerHTML = generatedOffers.map((o, idx) => `
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge badge-soft-purple">${MarketMate.escapeHtml(o.offer_type)}</span>
+              <span class="badge text-bg-success">${MarketMate.escapeHtml(o.discount_value)}</span>
+            </div>
+            <h6 class="fw-bold mb-1">${MarketMate.escapeHtml(o.offer_title)}</h6>
+            <p class="small mb-2">${MarketMate.escapeHtml(o.description)}</p>
+            <div class="small text-muted mb-2"><strong>Best for:</strong> ${MarketMate.escapeHtml(o.target_audience)} • ${MarketMate.escapeHtml(o.validity_period)}</div>
+          </div>
+          <button class="btn btn-sm btn-brand w-100" onclick="saveOffer(${idx})">Use This Offer</button>
+        </div>
+      </div>
+    `).join("");
+  } catch (err) {
+    MarketMate.showAlert("offersAlert", err.message, "danger", err.setupRequired);
+  } finally {
+    document.getElementById("ofLoader").classList.remove("active");
+    document.getElementById("ofGenBtn").disabled = false;
+  }
+});
+
+async function saveOffer(idx) {
+  const o = generatedOffers[idx];
+  await MarketMate.api("/api/offers", {
+    method: "POST",
+    body: JSON.stringify({ ...o, product_name: document.getElementById("ofProduct").value }),
+  });
+  window.location.reload();
+}
+
+async function deleteOffer(id) {
+  await MarketMate.api(`/api/offers/${id}`, { method: "DELETE" });
+  window.location.reload();
+}
+</script>
+{% endblock %}

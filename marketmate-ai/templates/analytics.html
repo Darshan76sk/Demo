@@ -1,0 +1,233 @@
+{% extends "dashboard_layout.html" %}
+{% block title %}My Results – MarketMate AI{% endblock %}
+{% block page_heading %}{{ t.nav_results }}{% endblock %}
+{% block content %}
+<div id="resultsAlert"></div>
+
+<!-- 6 Simple Result Cards -->
+{% set k = analytics.kpis %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="mm-card p-3 h-100">
+      <div class="small text-muted">Ads Created</div>
+      <div class="fs-3 fw-bold">{{ k.total_ads }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="mm-card p-3 h-100">
+      <div class="small text-muted">Marketing Plans</div>
+      <div class="fs-3 fw-bold">{{ k.total_campaigns }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="mm-card p-3 h-100">
+      <div class="small text-muted">Active Offers</div>
+      <div class="fs-3 fw-bold">{{ k.active_offers }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="mm-card p-3 h-100">
+      <div class="small text-muted">People Reached</div>
+      <div class="fs-3 fw-bold">{{ k.total_reach }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="mm-card p-3 h-100">
+      <div class="small text-muted">Customer Responses</div>
+      <div class="fs-3 fw-bold">{{ k.clicks }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="mm-card p-3 h-100">
+      <div class="small text-muted">Sales / Orders</div>
+      <div class="fs-3 fw-bold">{{ k.conversions }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Plain-English Summary + Simple Chart -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="mm-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h5 class="fw-bold mb-0">How Your Promotions Did</h5>
+        <div class="d-flex gap-2">
+          <span class="badge text-bg-success">{{ k.manual_rows }} Your Entries</span>
+          <span class="badge text-bg-warning">{{ k.sample_rows }} Sample Data</span>
+        </div>
+      </div>
+      <p class="p-3 rounded-3 bg-light border small mb-3">
+        <i class="bi bi-chat-left-text text-brand me-1"></i>
+        <strong>Simple Summary:</strong> {{ analytics.simple_insight }}
+      </p>
+      <div class="chart-container"><canvas id="simpleResultsChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Add Today's Result -->
+  <div class="col-lg-5">
+    <div class="mm-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Enter Your Shop Results</h5>
+        <button class="btn btn-sm btn-outline-brand" id="loadSampleBtn">Load Sample Data</button>
+      </div>
+      <p class="small text-muted">We only show numbers you enter here (never fake live data).</p>
+      <form id="simpleResultForm" class="d-grid gap-2">
+        <div>
+          <label class="form-label small fw-semibold">Offer or Ad Name *</label>
+          <input class="form-control" id="srName" required placeholder="Example: Weekend Cake Offer" />
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Where Shared</label>
+            <select class="form-select" id="srPlatform"><option>WhatsApp</option><option>Instagram</option><option>Facebook</option><option>In-Shop Poster</option></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">People Reached</label>
+            <input class="form-control" type="number" min="0" id="srReach" value="200" />
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Customer Responses</label>
+            <input class="form-control" type="number" min="0" id="srResponses" value="20" />
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Sales / Orders</label>
+            <input class="form-control" type="number" min="0" id="srSales" value="8" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-brand mt-2">Save Result</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Simple Business Improvement Tips -->
+<div class="mm-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-1">Simple Tips to Improve Your Business</h5>
+      <p class="small text-muted mb-0">Easy suggestions in plain words based on your business and saved results.</p>
+    </div>
+    <button class="btn btn-brand" id="getTipsBtn"><i class="bi bi-stars me-1"></i> Get Simple Tips</button>
+  </div>
+  <div class="loading-overlay mb-3" id="tipsLoader">
+    <div class="spinner-border spinner-border-sm"></div>
+    <span>Looking at your shop details and writing simple tips...</span>
+  </div>
+
+  {% if latest_tips %}
+  <div class="p-3 rounded-3 bg-light border mb-3 small"><strong>Overall Note:</strong> {{ latest_summary }}</div>
+  <div class="row g-3">
+    {% for tip in latest_tips %}
+    <div class="col-md-6">
+      <div class="p-3 rounded-3 border h-100">
+        <h6 class="fw-bold text-brand mb-1"><i class="bi bi-check2-circle me-1"></i>{{ tip.title }}</h6>
+        <p class="small text-muted mb-0">{{ tip.explanation }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="small text-muted mb-0">Click <strong>Get Simple Tips</strong> above to see personalized ideas like WhatsApp sharing, weekend offers, or product photo tips.</p>
+  {% endif %}
+</div>
+
+<!-- Saved Result Rows -->
+<div class="mm-card p-4">
+  <h5 class="fw-bold mb-3">Saved Result Entries ({{ performance_rows|length }})</h5>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Offer / Ad</th><th>Where Shared</th><th>People Reached</th><th>Responses</th><th>Orders / Sales</th><th>Type</th><th class="text-end pe-2">Delete</th></tr>
+      </thead>
+      <tbody>
+        {% for r in performance_rows %}
+        <tr>
+          <td class="fw-semibold small">{{ r.campaign_name }}</td>
+          <td class="small">{{ r.platform }}</td>
+          <td class="small">{{ r.reach }}</td>
+          <td class="small">{{ r.clicks }}</td>
+          <td class="small">{{ r.conversions }}</td>
+          <td><span class="badge {% if r.data_label == 'Sample Data' %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ r.data_label }}</span></td>
+          <td class="text-end pe-2"><button class="btn btn-sm btn-link text-danger p-0" onclick="delPerf({{ r.id }})"><i class="bi bi-trash"></i></button></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted small">No results entered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+const cData = {{ analytics.charts.campaigns|tojson }};
+if (cData.labels.length) {
+  new Chart(document.getElementById("simpleResultsChart"), {
+    type: "bar",
+    data: {
+      labels: cData.labels,
+      datasets: [
+        { label: "People Reached", data: cData.reach, backgroundColor: "rgba(233, 194, 151, 0.5)", borderRadius: 6 },
+        { label: "Customer Responses", data: cData.responses, backgroundColor: "#d4a373", borderRadius: 6 },
+        { label: "Sales / Orders", data: cData.sales, backgroundColor: "#6ee7b7", borderRadius: 6 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#f6ede1" } } },
+      scales: {
+        x: { ticks: { color: "#b4a294" }, grid: { color: "rgba(246,237,225,0.08)" } },
+        y: { ticks: { color: "#b4a294" }, grid: { color: "rgba(246,237,225,0.08)" } },
+      },
+    },
+  });
+}
+
+document.getElementById("simpleResultForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await MarketMate.api("/api/analytics/performance", {
+      method: "POST",
+      body: JSON.stringify({
+        campaign_name: document.getElementById("srName").value,
+        platform: document.getElementById("srPlatform").value,
+        reach: document.getElementById("srReach").value,
+        clicks: document.getElementById("srResponses").value,
+        conversions: document.getElementById("srSales").value,
+      }),
+    });
+    window.location.reload();
+  } catch (err) {
+    MarketMate.showAlert("resultsAlert", err.message, "danger");
+  }
+});
+
+document.getElementById("loadSampleBtn").addEventListener("click", async () => {
+  await MarketMate.api("/api/sample-data/load", { method: "POST" });
+  window.location.reload();
+});
+
+document.getElementById("getTipsBtn").addEventListener("click", async () => {
+  MarketMate.clearAlert("resultsAlert");
+  document.getElementById("tipsLoader").classList.add("active");
+  document.getElementById("getTipsBtn").disabled = true;
+  try {
+    await MarketMate.api("/api/recommendations/analyze", { method: "POST" });
+    window.location.reload();
+  } catch (err) {
+    MarketMate.showAlert("resultsAlert", err.message, "danger", err.setupRequired);
+  } finally {
+    document.getElementById("tipsLoader").classList.remove("active");
+    document.getElementById("getTipsBtn").disabled = false;
+  }
+});
+
+async function delPerf(id) {
+  await MarketMate.api(`/api/analytics/performance/${id}`, { method: "DELETE" });
+  window.location.reload();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "dashboard_layout.html" %}
+{% block title %}AI Recommendations – MarketMate AI{% endblock %}
+{% block page_heading %}AI Campaign Improvement Recommendations{% endblock %}
+{% block content %}
+<div id="recAlert"></div>
+
+<div class="mm-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <h5 class="fw-bold mb-1">Gemini Performance Diagnostics</h5>
+      <p class="small text-muted mb-0">
+        Analyzes strictly your actual logged campaign metrics ({{ performance_count }} records available) — never fabricates campaign results.
+      </p>
+    </div>
+    <button class="btn btn-brand" id="analyzeBtn" {% if performance_count == 0 %}disabled{% endif %}>
+      <i class="bi bi-stars me-1"></i> Analyze Actual Campaigns with Gemini AI
+    </button>
+  </div>
+  {% if performance_count == 0 %}
+  <div class="alert alert-warning mt-3 mb-0 small">
+    No campaign performance data logged yet. Add campaign metrics in <a href="{{ url_for('pages.analytics') }}">Analytics</a> first before running AI diagnostics.
+  </div>
+  {% endif %}
+  <div class="loading-overlay mt-3" id="recLoader">
+    <div class="spinner-border spinner-border-sm"></div>
+    <span>Analyzing campaign metrics with Google Gemini...</span>
+  </div>
+</div>
+
+{% if recommendations_history %}
+  {% set latest = recommendations_history[0] %}
+  <div class="mm-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold mb-0">Latest Diagnostic Report</h5>
+      <span class="badge badge-soft-purple">Analyzed {{ latest.analyzed_campaigns_count }} records • {{ latest.created_at }}</span>
+    </div>
+    <div class="p-3 rounded-3 bg-light border mb-3">
+      <strong>Performance Summary:</strong>
+      <p class="mb-0 small mt-1">{{ latest.performance_summary }}</p>
+    </div>
+    <div class="row g-3 small">
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100 bg-success bg-opacity-10"><strong>Successful Campaigns:</strong><p class="mb-0 mt-1">{{ latest.successful_campaigns }}</p></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100 bg-danger bg-opacity-10"><strong>Underperforming Campaigns:</strong><p class="mb-0 mt-1">{{ latest.poor_campaigns }}</p></div></div>
+      <div class="col-12"><div class="p-3 rounded-3 border bg-warning bg-opacity-10"><strong>Identified Marketing Problems:</strong><p class="mb-0 mt-1">{{ latest.identified_issues }}</p></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100"><strong>Target Audience Improvements:</strong><p class="mb-0 mt-1">{{ latest.audience_recommendations }}</p></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100"><strong>Promotional Content Improvements:</strong><p class="mb-0 mt-1">{{ latest.content_recommendations }}</p></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100"><strong>Platform Recommendations:</strong><p class="mb-0 mt-1">{{ latest.platform_recommendations }}</p></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100"><strong>Budget Adjustments:</strong><p class="mb-0 mt-1">{{ latest.budget_adjustments }}</p></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100"><strong>Strategy Improvements:</strong><p class="mb-0 mt-1">{{ latest.strategy_improvements }}</p></div></div>
+      <div class="col-md-6"><div class="p-3 rounded-3 border h-100"><strong>Future Marketing Opportunities:</strong><p class="mb-0 mt-1">{{ latest.future_opportunities }}</p></div></div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("analyzeBtn")?.addEventListener("click", async () => {
+  MarketMate.clearAlert("recAlert");
+  document.getElementById("recLoader").classList.add("active");
+  document.getElementById("analyzeBtn").disabled = true;
+  try {
+    await MarketMate.api("/api/recommendations/analyze", { method: "POST" });
+    window.location.reload();
+  } catch (err) {
+    MarketMate.showAlert("recAlert", err.message, "danger", err.setupRequired);
+  } finally {
+    document.getElementById("recLoader").classList.remove("active");
+    document.getElementById("analyzeBtn").disabled = false;
+  }
+});
+</script>
+{% endblock %}

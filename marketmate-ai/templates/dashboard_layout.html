@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="mm-shell">
+  <!-- Editorial Dark Espresso Sidebar -->
+  <aside class="mm-sidebar">
+    <div class="brand-header d-flex align-items-center gap-2">
+      <div class="mm-logo-badge">M</div>
+      <div>
+        <div class="fw-bold font-serif fs-5 text-white lh-sm">MarketMate AI</div>
+        <div class="small text-muted">Shop Marketing Helper</div>
+      </div>
+    </div>
+
+    <div class="py-3 flex-grow-1">
+      <a class="mm-nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('pages.dashboard') }}">
+        <i class="bi bi-house-door"></i> {{ t.nav_home }}
+      </a>
+      <a class="mm-nav-link {% if active_page == 'business_profile' %}active{% endif %}" href="{{ url_for('pages.business_profile') }}">
+        <i class="bi bi-shop"></i> {{ t.nav_business }}
+      </a>
+      <a class="mm-nav-link {% if active_page == 'products' %}active{% endif %}" href="{{ url_for('pages.products') }}">
+        <i class="bi bi-bag"></i> {{ t.nav_products }}
+      </a>
+      <a class="mm-nav-link {% if active_page == 'content_generator' %}active{% endif %}" href="{{ url_for('pages.content_generator') }}">
+        <i class="bi bi-megaphone"></i> {{ t.nav_ad }}
+      </a>
+      <a class="mm-nav-link {% if active_page == 'campaigns' %}active{% endif %}" href="{{ url_for('pages.campaigns') }}">
+        <i class="bi bi-lightbulb"></i> {{ t.nav_ideas }}
+      </a>
+      <a class="mm-nav-link {% if active_page == 'segmentation' %}active{% endif %}" href="{{ url_for('pages.segmentation') }}">
+        <i class="bi bi-people"></i> {{ t.nav_customers }}
+      </a>
+      <a class="mm-nav-link {% if active_page == 'offers' %}active{% endif %}" href="{{ url_for('pages.offers') }}">
+        <i class="bi bi-tag"></i> {{ t.nav_offers }}
+      </a>
+      <a class="mm-nav-link {% if active_page == 'analytics' %}active{% endif %}" href="{{ url_for('pages.analytics') }}">
+        <i class="bi bi-bar-chart"></i> {{ t.nav_results }}
+      </a>
+    </div>
+
+    <div class="p-3 border-top">
+      <a class="mm-nav-link m-0" style="color: #fda4af;" href="{{ url_for('auth.logout') }}">
+        <i class="bi bi-box-arrow-right"></i> {{ t.nav_logout }}
+      </a>
+    </div>
+  </aside>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title font-serif fw-bold fs-4">MarketMate AI</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-2">
+      <a class="mm-nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('pages.dashboard') }}"><i class="bi bi-house-door"></i> {{ t.nav_home }}</a>
+      <a class="mm-nav-link {% if active_page == 'business_profile' %}active{% endif %}" href="{{ url_for('pages.business_profile') }}"><i class="bi bi-shop"></i> {{ t.nav_business }}</a>
+      <a class="mm-nav-link {% if active_page == 'products' %}active{% endif %}" href="{{ url_for('pages.products') }}"><i class="bi bi-bag"></i> {{ t.nav_products }}</a>
+      <a class="mm-nav-link {% if active_page == 'content_generator' %}active{% endif %}" href="{{ url_for('pages.content_generator') }}"><i class="bi bi-megaphone"></i> {{ t.nav_ad }}</a>
+      <a class="mm-nav-link {% if active_page == 'campaigns' %}active{% endif %}" href="{{ url_for('pages.campaigns') }}"><i class="bi bi-lightbulb"></i> {{ t.nav_ideas }}</a>
+      <a class="mm-nav-link {% if active_page == 'segmentation' %}active{% endif %}" href="{{ url_for('pages.segmentation') }}"><i class="bi bi-people"></i> {{ t.nav_customers }}</a>
+      <a class="mm-nav-link {% if active_page == 'offers' %}active{% endif %}" href="{{ url_for('pages.offers') }}"><i class="bi bi-tag"></i> {{ t.nav_offers }}</a>
+      <a class="mm-nav-link {% if active_page == 'analytics' %}active{% endif %}" href="{{ url_for('pages.analytics') }}"><i class="bi bi-bar-chart"></i> {{ t.nav_results }}</a>
+      <hr />
+      <a class="mm-nav-link" style="color: #fda4af;" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i> {{ t.nav_logout }}</a>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="mm-main">
+    <header class="mm-topbar d-flex align-items-center justify-content-between gap-3 flex-wrap">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-light border d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <div>
+          <h4 class="mb-0 font-serif fw-bold">{% block page_heading %}MarketMate AI{% endblock %}</h4>
+          <div class="small text-muted">
+            {% if business %}{{ business.business_name }} • {{ business.location }}{% else %}Set up your shop in 1 minute{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+          <label for="globalLangSelect" class="small fw-semibold text-muted mb-0"><i class="bi bi-translate"></i> {{ t.lang_label }}:</label>
+          <select id="globalLangSelect" class="form-select form-select-sm" style="width: 145px;">
+            <option value="English" {% if lang == 'English' %}selected{% endif %}>English</option>
+            <option value="Kannada" {% if lang == 'Kannada' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+            <option value="Hindi" {% if lang == 'Hindi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+          </select>
+        </div>
+        {% if gemini_configured %}
+        <button type="button" class="btn btn-sm rounded-pill px-3" style="background: rgba(110, 231, 183, 0.16); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.4);" data-bs-toggle="modal" data-bs-target="#geminiKeyModal">
+          <i class="bi bi-stars me-1"></i> Live Gemini AI
+        </button>
+        {% else %}
+        <button type="button" class="btn btn-sm rounded-pill px-3" style="background: rgba(212, 163, 115, 0.16); color: var(--glace-gold-bright); border: 1px solid rgba(212, 163, 115, 0.45);" data-bs-toggle="modal" data-bs-target="#geminiKeyModal">
+          <i class="bi bi-cpu me-1"></i> Demo AI Ready • Connect Gemini
+        </button>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="mm-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% if not business and active_page != 'business_profile' %}
+      <div class="mm-card p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--glace-border-gold);">
+        <div>
+          <strong class="text-gold">Step 1:</strong> Tell us your shop name and phone number so we can write ads for your business.
+        </div>
+        <a href="{{ url_for('pages.business_profile') }}" class="btn btn-brand btn-sm">Add My Business</a>
+      </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<!-- Server-Side Gemini Key Modal (never exposed back to client) -->
+<div class="modal fade" id="geminiKeyModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content mm-card">
+      <div class="modal-header border-bottom" style="border-color: var(--glace-border) !important;">
+        <h5 class="modal-title font-serif fw-bold fs-4">Connect Google Gemini AI</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="geminiModalAlert"></div>
+        <p class="small text-muted">
+          The app already works in <strong>Built-in Demo AI Mode</strong> for presentations.
+          If you have a Google Gemini API key, paste it below — it is saved securely in server <code>.env</code> and never exposed to the browser.
+        </p>
+        <form id="geminiKeyForm" class="d-grid gap-3">
+          <div>
+            <label class="form-label small fw-semibold">Google Gemini API Key</label>
+            <input type="password" class="form-control" id="geminiKeyInput" required placeholder="AIza..." />
+          </div>
+          <button type="submit" class="btn btn-brand" id="saveGeminiKeyBtn">Verify &amp; Save to Server .env</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("globalLangSelect")?.addEventListener("change", async (e) => {
+  await MarketMate.api("/api/language", {
+    method: "POST",
+    body: JSON.stringify({ language: e.target.value }),
+  });
+  window.location.reload();
+});
+
+document.getElementById("geminiKeyForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("saveGeminiKeyBtn");
+  btn.disabled = true;
+  btn.textContent = "Verifying...";
+  try {
+    const res = await MarketMate.api("/api/gemini-key", {
+      method: "POST",
+      body: JSON.stringify({ api_key: document.getElementById("geminiKeyInput").value }),
+    });
+    MarketMate.showAlert("geminiModalAlert", res.message, "success");
+    setTimeout(() => window.location.reload(), 900);
+  } catch (err) {
+    MarketMate.showAlert("geminiModalAlert", err.message, "danger");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Verify & Save to Server .env";
+  }
+});
+</script>
+{% endblock %}

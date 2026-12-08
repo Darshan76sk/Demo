@@ -1,0 +1,124 @@
+{% extends "dashboard_layout.html" %}
+{% block title %}Settings – MarketMate AI{% endblock %}
+{% block page_heading %}Settings &amp; System Status{% endblock %}
+{% block content %}
+<div id="settingsAlert"></div>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="mm-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Account Preferences</h5>
+      <form id="settingsForm" class="d-grid gap-3">
+        <div>
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input class="form-control" id="setFullName" value="{{ current_user.full_name }}" required />
+        </div>
+        <div>
+          <label class="form-label small fw-semibold">Email Address</label>
+          <input class="form-control" value="{{ current_user.email }}" disabled />
+        </div>
+        <div>
+          <label class="form-label small fw-semibold">Default Content Language</label>
+          <select class="form-select" id="setLang">
+            {% for lang in ['English', 'Hindi', 'Hinglish', 'Tamil', 'Spanish'] %}
+            <option value="{{ lang }}" {% if current_user.default_language == lang %}selected{% endif %}>{{ lang }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="setNotif" {% if current_user.email_notifications %}checked{% endif %} />
+          <label class="form-check-label small" for="setNotif">Enable campaign alerts &amp; notifications</label>
+        </div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="setDigest" {% if current_user.weekly_digest %}checked{% endif %} />
+          <label class="form-check-label small" for="setDigest">Weekly marketing performance digest</label>
+        </div>
+        <button type="submit" class="btn btn-brand">Save Preferences</button>
+      </form>
+    </div>
+
+    <div class="mm-card p-4">
+      <h5 class="fw-bold mb-3">Change Password</h5>
+      <form id="passwordForm" class="d-grid gap-3">
+        <div><label class="form-label small fw-semibold">Current Password</label><input type="password" class="form-control" id="curPw" required /></div>
+        <div><label class="form-label small fw-semibold">New Password (min 6 chars)</label><input type="password" class="form-control" id="newPw" required minlength="6" /></div>
+        <button type="submit" class="btn btn-outline-brand">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="mm-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Backend Environment Status</h5>
+      <div class="d-grid gap-2 small">
+        <div class="p-3 rounded-3 border bg-light">
+          <strong>Database Engine:</strong>
+          {% if db_status.active_backend == 'mysql' %}
+          <span class="badge text-bg-success ms-1">MySQL Connected ({{ db_status.mysql_database }})</span>
+          {% else %}
+          <span class="badge text-bg-warning ms-1">Local SQLite Fallback (MySQL not reachable)</span>
+          <div class="text-muted mt-1">Configure <code>MYSQL_HOST</code>, <code>MYSQL_USER</code>, and <code>MYSQL_PASSWORD</code> in <code>.env</code> and run <code>database/schema.sql</code> to use MySQL.</div>
+          {% endif %}
+        </div>
+        <div class="p-3 rounded-3 border bg-light">
+          <strong>Google Gemini API:</strong>
+          {% if gemini_configured %}
+          <span class="badge text-bg-success ms-1">Configured via server .env</span>
+          {% else %}
+          <span class="badge text-bg-danger ms-1">Not Configured</span>
+          <div class="text-muted mt-1">Set <code>GEMINI_API_KEY</code> in <code>marketmate-ai/.env</code> and restart Flask. API keys are never exposed in browser code.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="mm-card p-4">
+      <h5 class="fw-bold mb-2">Sample Evaluation Data</h5>
+      <p class="small text-muted">Need sample products, campaigns, customer records, and performance numbers to test charts and AI diagnostics? Every inserted row is explicitly tagged as <strong>Sample Data</strong>.</p>
+      <button class="btn btn-outline-brand" id="loadSampleBtn"><i class="bi bi-database-add me-1"></i> Load Clearly Labeled Sample Data</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await MarketMate.api("/api/settings", {
+      method: "POST",
+      body: JSON.stringify({
+        full_name: document.getElementById("setFullName").value,
+        default_language: document.getElementById("setLang").value,
+        email_notifications: document.getElementById("setNotif").checked,
+        weekly_digest: document.getElementById("setDigest").checked,
+      }),
+    });
+    MarketMate.showAlert("settingsAlert", res.message, "success");
+  } catch (err) {
+    MarketMate.showAlert("settingsAlert", err.message, "danger");
+  }
+});
+
+document.getElementById("passwordForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const res = await MarketMate.api("/api/settings/password", {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: document.getElementById("curPw").value,
+        new_password: document.getElementById("newPw").value,
+      }),
+    });
+    e.target.reset();
+    MarketMate.showAlert("settingsAlert", res.message, "success");
+  } catch (err) {
+    MarketMate.showAlert("settingsAlert", err.message, "danger");
+  }
+});
+
+document.getElementById("loadSampleBtn").addEventListener("click", async () => {
+  const res = await MarketMate.api("/api/sample-data/load", { method: "POST" });
+  MarketMate.showAlert("settingsAlert", res.message, "info");
+});
+</script>
+{% endblock %}

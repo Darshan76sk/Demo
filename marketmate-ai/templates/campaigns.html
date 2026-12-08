@@ -1,0 +1,140 @@
+{% extends "dashboard_layout.html" %}
+{% block title %}Marketing Ideas – MarketMate AI{% endblock %}
+{% block page_heading %}{{ t.nav_ideas }}{% endblock %}
+{% block content %}
+<div id="ideasAlert"></div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="mm-card p-4">
+      <h4 class="fw-bold mb-1">What do you want to achieve?</h4>
+      <p class="small text-muted mb-3">Pick your goal and we will suggest 4 easy marketing ideas you can try this week.</p>
+
+      <form id="ideasForm" class="d-grid gap-3">
+        <div class="d-grid gap-2">
+          {% for g in ['Get more customers', 'Increase sales', 'Promote a new product', 'Make my shop popular'] %}
+          <label class="p-3 rounded-3 border d-flex align-items-center gap-2 bg-light bg-opacity-50" style="cursor:pointer;">
+            <input class="form-check-input mt-0" type="radio" name="goal" value="{{ g }}" {% if loop.first %}checked{% endif %} />
+            <span class="fw-semibold">{{ g }}</span>
+          </label>
+          {% endfor %}
+        </div>
+
+        {% if products %}
+        <div>
+          <label class="form-label fw-semibold">For Which Product? (Optional)</label>
+          <select class="form-select" id="ideaProduct">
+            <option value="">My whole shop</option>
+            {% for p in products %}
+            <option value="{{ p.name }}">{{ p.name }} (₹{{ "%.0f"|format(p.price) }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-brand btn-lg w-100" id="getIdeasBtn">
+          <i class="bi bi-lightbulb me-1"></i> Get Simple Marketing Ideas
+        </button>
+      </form>
+
+      <div class="loading-overlay mt-3" id="ideasLoader">
+        <div class="spinner-border spinner-border-sm"></div>
+        <span>Finding simple ideas for your shop...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="mm-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Suggested Marketing Ideas</h5>
+      <div id="ideasListArea">
+        <p class="text-muted mb-0">Pick what you want to achieve on the left and click <strong>Get Simple Marketing Ideas</strong>.</p>
+      </div>
+    </div>
+
+    <div class="mm-card p-4">
+      <h5 class="fw-bold mb-3">My Saved Marketing Plans ({{ campaigns|length }})</h5>
+      <div class="d-grid gap-2">
+        {% for c in campaigns %}
+        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <span class="badge badge-soft-primary">{{ c.objective }}</span>
+            <h6 class="fw-bold mt-2 mb-1">{{ c.campaign_name }}</h6>
+            <div class="small text-muted">{{ c.strategy }}</div>
+            <div class="small text-brand mt-1"><strong>Where:</strong> {{ c.channels }}</div>
+          </div>
+          <button class="btn btn-sm btn-outline-danger" onclick="deleteIdea({{ c.id }})"><i class="bi bi-trash"></i></button>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No saved plans yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script>
+let generatedIdeas = [];
+let chosenGoal = "Get more customers";
+
+document.getElementById("ideasForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  MarketMate.clearAlert("ideasAlert");
+  document.getElementById("ideasLoader").classList.add("active");
+  document.getElementById("getIdeasBtn").disabled = true;
+
+  chosenGoal = document.querySelector('input[name="goal"]:checked').value;
+  const prod = document.getElementById("ideaProduct")?.value || "";
+
+  try {
+    const res = await MarketMate.api("/api/ideas/generate", {
+      method: "POST",
+      body: JSON.stringify({ goal: chosenGoal, product_name: prod }),
+    });
+    generatedIdeas = res.ideas;
+    if (res.mode_note) {
+      MarketMate.showAlert("ideasAlert", res.mode_note, res.engine === "gemini" ? "success" : "info");
+    }
+    document.getElementById("ideasListArea").innerHTML = generatedIdeas.map((idea, idx) => `
+      <div class="p-3 rounded-3 border mb-3 bg-light bg-opacity-50">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <h6 class="fw-bold text-brand mb-1">${idx + 1}. ${MarketMate.escapeHtml(idea.title)}</h6>
+          <button class="btn btn-sm btn-brand" onclick="saveIdea(${idx})">Save Idea</button>
+        </div>
+        <p class="small mb-1"><strong>What to do:</strong> ${MarketMate.escapeHtml(idea.how_to_do_it)}</p>
+        <div class="small text-muted"><strong>Where to share:</strong> ${MarketMate.escapeHtml(idea.where_to_share)}</div>
+        <div class="small text-success mt-1"><strong>Why it helps:</strong> ${MarketMate.escapeHtml(idea.why_it_works)}</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    MarketMate.showAlert("ideasAlert", err.message, "danger", err.setupRequired);
+  } finally {
+    document.getElementById("ideasLoader").classList.remove("active");
+    document.getElementById("getIdeasBtn").disabled = false;
+  }
+});
+
+async function saveIdea(idx) {
+  const idea = generatedIdeas[idx];
+  await MarketMate.api("/api/campaigns", {
+    method: "POST",
+    body: JSON.stringify({
+      campaign_name: idea.title,
+      objective: chosenGoal,
+      channels: idea.where_to_share,
+      strategy: idea.how_to_do_it,
+      promotional_ideas: idea.why_it_works,
+      status: "Active",
+    }),
+  });
+  window.location.reload();
+}
+
+async function deleteIdea(id) {
+  await MarketMate.api(`/api/campaigns/${id}`, { method: "DELETE" });
+  window.location.reload();
+}
+</script>
+{% endblock %}
